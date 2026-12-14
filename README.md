@@ -1,27 +1,35 @@
-# 🎓 QuizMaster Pro — Desktop Quiz Platform
+# QuizMaster Pro
 
-A modern, high-performance **Java Swing Desktop Application** for testing and mastering core Java concepts. Designed with human-grade UI/UX aesthetics, custom anti-aliased vector rendering via `java.awt.Graphics2D`, procedural audio cues, and zero external dependency JSON persistence.
+A **Java Swing desktop app** for practising core Java: four question banks, a countdown timer,
+50:50 and hint lifelines, and separate history for each user. The custom components are drawn with
+`java.awt.Graphics2D`, sound effects are generated in code, and data is saved as JSON with a
+parser written from scratch. No external libraries.
+
+<p>
+  <img src="docs/screenshots/quiz.png" alt="A quiz question with the timer, lifelines and four answer cards" width="49%">
+  <img src="docs/screenshots/dashboard.png" alt="The dashboard: total quizzes, best score, day streak and average score" width="49%">
+</p>
 
 ---
 
-## 🌟 Key Features
+## Features
 
-0. **Authentication & Multi-User Accounts:**
-   - **Login & Registration Screen (`LoginPanel.java`)**: Aesthetic centered dark slate card with `[Q]` emblem.
+1. **Accounts:**
+   - **Sign-in and registration screen** (`LoginPanel.java`).
    - Tab switcher for **"Sign In"** vs **"Create Account"**.
-   - Secure password storage using salted SHA-256 password hashing via standard `java.security.MessageDigest`.
+   - Passwords are stored as salted SHA-256 hashes (`java.security.MessageDigest`).
    - **Guest Mode**: Instant one-click guest access without password friction.
    - **Multi-User Partitioning**: Each user maintains their own independent quizzes count, streak, best score, and history log.
    - **Sign Out / Switch User**: Accessible anytime via the bottom sidebar rail or settings panel.
    - Default demo account: `taha` / `taha123`.
 
-1. **Dashboard (Screen 1 — The Dashboard):**
+2. **Dashboard:**
    - Dynamic time-of-day greeting (`Good morning, Taha`, `Good afternoon`, `Good evening`).
    - 2x2 KPI metrics display: **Total Quizzes**, **Best Score** (amber highlight), **Day Streak** (with vector flame badge), and **Average Score** (sky blue highlight).
    - Recent activity stream with status indicator dots, scores, and relative timestamps (`Just now`, `Yesterday`, `2 days ago`).
-   - Wide primary amber CTA button (`Start New Quiz →`).
+   - A `Start New Quiz →` button.
 
-2. **Category & Topic Selection:**
+3. **Category and topic selection:**
    - 4 curated question banks:
      - **Java Fundamentals** (Keywords, primitives, control flow, methods, syntax)
      - **OOP Concepts** (Inheritance, encapsulation, polymorphism, abstraction)
@@ -29,7 +37,7 @@ A modern, high-performance **Java Swing Desktop Application** for testing and ma
      - **Data Structures** (Arrays, linked lists, trees, heaps, complexity)
    - Configurable question counts: **5**, **10**, or **15** questions per session.
 
-3. **Active Quiz Engine (The Engine):**
+4. **Quiz screen:**
    - Category breadcrumb with question counter (`Question 05 of 10`).
    - Smooth horizontal progress strip.
    - **Circular countdown timer** (30s default) with dynamic color warning and auto-advance on timeout.
@@ -40,24 +48,24 @@ A modern, high-performance **Java Swing Desktop Application** for testing and ma
    - Immediate feedback: Correct answers turn green, mistakes turn red, with procedural audio chimes.
    - Detailed explanation card for every question.
 
-4. **Quiz Results (Screen 2 — Quiz Complete!):**
+5. **Results:**
    - **Animated Circular Score Meter** with percentage and sub-label (`"12 of 15 Correct"`).
    - Metric pill badges: `✓ Correct`, `✕ Wrong`, `→ Skipped`, and computed `Grade (A+, A, B, C, F)`.
    - Action buttons: `Try Again ↻` (reshuffles questions) and `New Quiz`.
    - **Review Answers Dialog**: Full modal breakdown of all questions, user's choices, correct answers, and explanations.
 
-5. **History & Settings:**
-   - Comprehensive quiz history tracking with timestamps, durations, and grades.
+6. **History and settings:**
+   - Quiz history with timestamps, durations and grades.
    - Settings panel with customizable display name, procedural audio toggle, and question timer duration.
 
-6. **Zero External Dependencies:**
+7. **No external dependencies:**
    - Pure standard Java (runs on standard JDK 17+ up to JDK 26).
    - Built-in zero-dependency JSON parser & serializer (`com.quizmaster.service.JsonParser`).
    - Built-in procedural sound generator using `javax.sound.sampled`.
 
 ---
 
-## 🚀 How to Run
+## How to run
 
 ### Quick Start (Windows)
 Double-click **`run.bat`** or run from PowerShell:
@@ -65,7 +73,8 @@ Double-click **`run.bat`** or run from PowerShell:
 .\run.bat
 ```
 
-### Running the JAR Directly
+### Running the JAR
+The JAR isn't committed; `build.bat` creates it. Then:
 ```powershell
 java -jar QuizMasterPro.jar
 ```
@@ -79,10 +88,10 @@ jar cfe QuizMasterPro.jar com.quizmaster.Main -C bin .
 
 ---
 
-## 📂 Project Architecture
+## Project structure
 
 ```
-c:/Users/Taha/Desktop/java sem5/sem project java/
+quizmaster-pro/
 ├── src/com/quizmaster/
 │   ├── Main.java                      # Application entry point & LaF configuration
 │   ├── model/
@@ -102,10 +111,10 @@ c:/Users/Taha/Desktop/java sem5/sem project java/
 │   ├── view/
 │   │   ├── MainWindow.java            # Main window container with CardLayout & Sidebar
 │   │   ├── SidebarNav.java            # Left vertical navigation rail (width: 72px)
-│   │   ├── DashboardPanel.java        # Screen 1: Dashboard (Left Mockup)
+│   │   ├── DashboardPanel.java        # Dashboard
 │   │   ├── CategorySelectPanel.java   # Topic & question count selector
-│   │   ├── QuizPanel.java             # Screen: Active quiz screen with timer & lifelines
-│   │   ├── ResultPanel.java           # Screen 2: Quiz Complete (Right Mockup)
+│   │   ├── QuizPanel.java             # Quiz screen with timer and lifelines
+│   │   ├── ResultPanel.java           # Results screen
 │   │   ├── ReviewAnswersDialog.java   # Question-by-question review modal
 │   │   ├── HistoryPanel.java          # Past quiz attempts & records
 │   │   └── SettingsPanel.java         # Audio toggle, timer, name & reset options
@@ -122,18 +131,16 @@ c:/Users/Taha/Desktop/java sem5/sem project java/
 │   │   ├── oop_concepts.json
 │   │   ├── collections_framework.json
 │   │   └── data_structures.json
-│   ├── users/
-│   │   └── user_profile.json          # User statistics persistence
-│   └── history/
-│       └── quiz_history.json          # Quiz attempt history persistence
+│   ├── users/                         # Profiles and statistics (created on first run)
+│   └── history/                       # Quiz attempts (created on first run)
 ├── build.bat                          # Automated build and package script
 ├── run.bat                            # Launch script
-└── QuizMasterPro.jar                  # Standalone executable JAR
+└── QuizMasterPro.jar                  # Built by build.bat (not committed)
 ```
 
 ---
 
-## 🎨 Design System Tokens
+## Design tokens
 
 - **Canvas Background**: Deep Midnight Slate (`#0F172A`)
 - **Card Surface**: Dark Slate (`#1E293B`)
