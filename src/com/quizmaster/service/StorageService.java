@@ -43,6 +43,7 @@ public class StorageService {
             if (Files.exists(accountsPath)) {
                 String content = Files.readString(accountsPath, StandardCharsets.UTF_8);
                 List<Object> arr = JsonParser.parseArray(content);
+                if (arr == null) throw new IOException("the accounts file is empty");
                 for (Object item : arr) {
                     Map<String, Object> map = (Map<String, Object>) item;
                     UserAccount acc = new UserAccount(
@@ -57,8 +58,23 @@ public class StorageService {
             }
         } catch (Exception e) {
             System.err.println("Error loading accounts: " + e.getMessage());
+            keepDamagedAccounts();
         }
         return accounts;
+    }
+
+    /**
+     * Copies an accounts file that can't be read to users.damaged-(time).json, because the
+     * next save replaces it and every account in it would be lost.
+     */
+    private void keepDamagedAccounts() {
+        Path copy = usersDir.resolve("users.damaged-" + System.currentTimeMillis() + ".json");
+        try {
+            Files.copy(accountsPath, copy, StandardCopyOption.REPLACE_EXISTING);
+            System.err.println("The unreadable accounts file was kept as " + copy);
+        } catch (IOException e) {
+            System.err.println("Error keeping the damaged accounts file: " + e.getMessage());
+        }
     }
 
     public void saveAccounts(List<UserAccount> accounts) {
@@ -74,7 +90,10 @@ public class StorageService {
                 map.put("createdAt", acc.getCreatedAt());
                 arr.add(map);
             }
-            Files.writeString(accountsPath, JsonParser.toPrettyJson(arr), StandardCharsets.UTF_8);
+            // Written next to the real file and then swapped in, so a crash can't leave half a file.
+            Path tmp = usersDir.resolve("users.json.tmp");
+            Files.writeString(tmp, JsonParser.toPrettyJson(arr), StandardCharsets.UTF_8);
+            Files.move(tmp, accountsPath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             System.err.println("Error saving accounts: " + e.getMessage());
         }
