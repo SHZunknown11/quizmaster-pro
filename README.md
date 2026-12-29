@@ -134,6 +134,7 @@ quizmaster-pro/
 │   ├── users/                         # Profiles and statistics (created on first run)
 │   └── history/                       # Quiz attempts (created on first run)
 ├── build.bat                          # Automated build and package script
+├── test.bat                           # Runs the storage checks
 ├── run.bat                            # Launch script
 └── QuizMasterPro.jar                  # Built by build.bat (not committed)
 ```
