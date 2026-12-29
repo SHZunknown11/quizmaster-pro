@@ -81,6 +81,15 @@ public class StorageService {
         }
     }
 
+    /**
+     * Writes next to the real file and then swaps it in, so a crash can't leave half a file.
+     */
+    private static void writeSafely(Path file, String content) throws IOException {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(tmp, content, StandardCharsets.UTF_8);
+        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
     public void saveAccounts(List<UserAccount> accounts) {
         try {
             Files.createDirectories(usersDir);
@@ -94,10 +103,7 @@ public class StorageService {
                 map.put("createdAt", acc.getCreatedAt());
                 arr.add(map);
             }
-            // Written next to the real file and then swapped in, so a crash can't leave half a file.
-            Path tmp = usersDir.resolve("users.json.tmp");
-            Files.writeString(tmp, JsonParser.toPrettyJson(arr), StandardCharsets.UTF_8);
-            Files.move(tmp, accountsPath, StandardCopyOption.REPLACE_EXISTING);
+            writeSafely(accountsPath, JsonParser.toPrettyJson(arr));
         } catch (IOException e) {
             System.err.println("Error saving accounts: " + e.getMessage());
         }
@@ -294,7 +300,7 @@ public class StorageService {
             }
             map.put("recentActivity", actList);
 
-            Files.writeString(path, JsonParser.toPrettyJson(map), StandardCharsets.UTF_8);
+            writeSafely(path, JsonParser.toPrettyJson(map));
         } catch (IOException e) {
             System.err.println("Error saving profile: " + e.getMessage());
         }
@@ -359,7 +365,7 @@ public class StorageService {
         Path path = resolveQuizHistoryPath();
         try {
             Files.createDirectories(path.getParent());
-            Files.writeString(path, "[]", StandardCharsets.UTF_8);
+            writeSafely(path, "[]");
         } catch (IOException e) {
             System.err.println("Error clearing history: " + e.getMessage());
         }
@@ -393,7 +399,7 @@ public class StorageService {
                 arr.add(map);
             }
 
-            Files.writeString(path, JsonParser.toPrettyJson(arr), StandardCharsets.UTF_8);
+            writeSafely(path, JsonParser.toPrettyJson(arr));
         } catch (IOException e) {
             System.err.println("Error saving result: " + e.getMessage());
         }
