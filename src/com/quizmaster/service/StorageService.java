@@ -58,22 +58,26 @@ public class StorageService {
             }
         } catch (Exception e) {
             System.err.println("Error loading accounts: " + e.getMessage());
-            keepDamagedAccounts();
+            keepDamaged(accountsPath);
         }
         return accounts;
     }
 
     /**
-     * Copies an accounts file that can't be read to users.damaged-(time).json, because the
-     * next save replaces it and every account in it would be lost.
+     * Copies a data file that can't be read to (name).damaged-(time).json, because the next
+     * save replaces it and everything in it would be lost. The time is when the file last
+     * changed, so reading the same damaged file again doesn't make another copy.
      */
-    private void keepDamagedAccounts() {
-        Path copy = usersDir.resolve("users.damaged-" + System.currentTimeMillis() + ".json");
+    private void keepDamaged(Path file) {
         try {
-            Files.copy(accountsPath, copy, StandardCopyOption.REPLACE_EXISTING);
-            System.err.println("The unreadable accounts file was kept as " + copy);
+            String name = file.getFileName().toString().replaceFirst("\\.json$", "");
+            long changed = Files.getLastModifiedTime(file).toMillis();
+            Path copy = file.resolveSibling(name + ".damaged-" + changed + ".json");
+            if (Files.exists(copy)) return;
+            Files.copy(file, copy);
+            System.err.println("The unreadable file was kept as " + copy);
         } catch (IOException e) {
-            System.err.println("Error keeping the damaged accounts file: " + e.getMessage());
+            System.err.println("Error keeping the damaged file " + file + ": " + e.getMessage());
         }
     }
 
@@ -232,6 +236,7 @@ public class StorageService {
             if (Files.exists(path)) {
                 String content = Files.readString(path, StandardCharsets.UTF_8);
                 Map<String, Object> map = JsonParser.parseObject(content);
+                if (map == null) throw new IOException("the profile file is empty");
 
                 profile.setUsername(JsonParser.getString(map, "username", currentAccount != null ? currentAccount.getUsername() : "user"));
                 profile.setDisplayName(JsonParser.getString(map, "displayName", currentAccount != null ? currentAccount.getDisplayName() : "User"));
@@ -259,6 +264,7 @@ public class StorageService {
             }
         } catch (Exception e) {
             System.err.println("Error loading profile: " + e.getMessage());
+            keepDamaged(path);
         }
         return profile;
     }
@@ -319,6 +325,7 @@ public class StorageService {
             if (Files.exists(path)) {
                 String content = Files.readString(path, StandardCharsets.UTF_8);
                 List<Object> arr = JsonParser.parseArray(content);
+                if (arr == null) throw new IOException("the history file is empty");
 
                 for (Object item : arr) {
                     Map<String, Object> r = (Map<String, Object>) item;
@@ -338,6 +345,7 @@ public class StorageService {
             }
         } catch (Exception e) {
             System.err.println("Error loading history: " + e.getMessage());
+            keepDamaged(path);
         }
         return results;
     }
