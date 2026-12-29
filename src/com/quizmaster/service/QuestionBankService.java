@@ -43,27 +43,32 @@ public class QuestionBankService {
 
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(questionsDir, "*.json")) {
             for (Path file : stream) {
-                String content = Files.readString(file, StandardCharsets.UTF_8);
-                Map<String, Object> root = JsonParser.parseObject(content);
-                String category = JsonParser.getString(root, "category", "Unknown");
-                List<Object> questionsArr = JsonParser.getArray(root, "questions");
+                try {
+                    String content = Files.readString(file, StandardCharsets.UTF_8);
+                    Map<String, Object> root = JsonParser.parseObject(content);
+                    String category = JsonParser.getString(root, "category", "Unknown");
+                    List<Object> questionsArr = JsonParser.getArray(root, "questions");
 
-                List<Question> questions = new ArrayList<>();
-                for (Object item : questionsArr) {
-                    Map<String, Object> q = (Map<String, Object>) item;
-                    String id = JsonParser.getString(q, "id", UUID.randomUUID().toString());
-                    String diff = JsonParser.getString(q, "difficulty", "MEDIUM");
-                    String text = JsonParser.getString(q, "questionText", "");
-                    List<Object> optsList = JsonParser.getArray(q, "options");
-                    String[] options = optsList.stream().map(Object::toString).toArray(String[]::new);
-                    int correctIdx = JsonParser.getInt(q, "correctOptionIndex", 0);
-                    String hint = JsonParser.getString(q, "hint", "");
-                    String explanation = JsonParser.getString(q, "explanation", "");
+                    List<Question> questions = new ArrayList<>();
+                    for (Object item : questionsArr) {
+                        Map<String, Object> q = (Map<String, Object>) item;
+                        String id = JsonParser.getString(q, "id", UUID.randomUUID().toString());
+                        String diff = JsonParser.getString(q, "difficulty", "MEDIUM");
+                        String text = JsonParser.getString(q, "questionText", "");
+                        List<Object> optsList = JsonParser.getArray(q, "options");
+                        String[] options = optsList.stream().map(Object::toString).toArray(String[]::new);
+                        int correctIdx = JsonParser.getInt(q, "correctOptionIndex", 0);
+                        String hint = JsonParser.getString(q, "hint", "");
+                        String explanation = JsonParser.getString(q, "explanation", "");
 
-                    questions.add(new Question(id, category, diff, text, options, correctIdx, hint, explanation));
+                        questions.add(new Question(id, category, diff, text, options, correctIdx, hint, explanation));
+                    }
+
+                    categoryCache.put(category, questions);
+                } catch (IOException | RuntimeException e) {
+                    // One bad file shouldn't take the other categories down with it.
+                    System.err.println("Skipping question bank " + file + ": " + e.getMessage());
                 }
-
-                categoryCache.put(category, questions);
             }
         } catch (IOException e) {
             System.err.println("Error loading question banks: " + e.getMessage());
