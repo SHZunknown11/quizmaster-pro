@@ -237,6 +237,11 @@ public class StorageService {
     public UserProfile loadProfile() {
         UserProfile profile = new UserProfile();
         Path path = resolveUserProfilePath();
+        // Also needed if the file can't be read, because the next save writes these back.
+        if (currentAccount != null) {
+            profile.setUsername(currentAccount.getUsername());
+            profile.setDisplayName(currentAccount.getDisplayName());
+        }
 
         try {
             if (Files.exists(path)) {
@@ -264,9 +269,6 @@ public class StorageService {
                     ));
                 }
                 profile.setRecentActivity(activities);
-            } else if (currentAccount != null) {
-                profile.setUsername(currentAccount.getUsername());
-                profile.setDisplayName(currentAccount.getDisplayName());
             }
         } catch (Exception e) {
             System.err.println("Error loading profile: " + e.getMessage());

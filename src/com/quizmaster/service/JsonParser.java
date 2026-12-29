@@ -19,12 +19,18 @@ public final class JsonParser {
     private static String json;
 
     /**
-     * Parses a JSON string into a Map (for objects) or List (for arrays).
+     * Parses a JSON string into a Map (for objects) or List (for arrays), or null if it is empty.
+     *
+     * @throws IllegalArgumentException if the input isn't valid JSON, like a file that was cut off
      */
     public static Object parse(String input) {
         json = input.trim();
         pos = 0;
-        return parseValue();
+        if (json.isEmpty()) return null;
+        Object value = parseValue();
+        skipWhitespace();
+        if (pos < json.length()) throw invalid("the end of the input");
+        return value;
     }
 
     @SuppressWarnings("unchecked")
@@ -39,14 +45,15 @@ public final class JsonParser {
 
     private static Object parseValue() {
         skipWhitespace();
-        if (pos >= json.length()) return null;
+        if (pos >= json.length()) throw invalid("a value");
 
         char c = json.charAt(pos);
         if (c == '{') return parseObj();
         if (c == '[') return parseArr();
         if (c == '"') return parseString();
-        if (c == 't' || c == 'f') return parseBool();
-        if (c == 'n') return parseNull();
+        if (c == 't') return parseWord("true", true);
+        if (c == 'f') return parseWord("false", false);
+        if (c == 'n') return parseWord("null", null);
         return parseNumber();
     }
 
@@ -60,13 +67,12 @@ public final class JsonParser {
             return map;
         }
 
-        while (pos < json.length()) {
+        while (true) {
             skipWhitespace();
             String key = parseString();
             skipWhitespace();
-            pos++; // skip ':'
-            Object value = parseValue();
-            map.put(key, value);
+            expect(':');
+            map.put(key, parseValue());
             skipWhitespace();
             if (pos < json.length() && json.charAt(pos) == ',') {
                 pos++;
@@ -74,7 +80,7 @@ public final class JsonParser {
                 break;
             }
         }
-        if (pos < json.length() && json.charAt(pos) == '}') pos++;
+        expect('}');
         return map;
     }
 
@@ -88,7 +94,7 @@ public final class JsonParser {
             return list;
         }
 
-        while (pos < json.length()) {
+        while (true) {
             list.add(parseValue());
             skipWhitespace();
             if (pos < json.length() && json.charAt(pos) == ',') {
@@ -97,12 +103,12 @@ public final class JsonParser {
                 break;
             }
         }
-        if (pos < json.length() && json.charAt(pos) == ']') pos++;
+        expect(']');
         return list;
     }
 
     private static String parseString() {
-        pos++; // skip opening '"'
+        expect('"');
         StringBuilder sb = new StringBuilder();
         while (pos < json.length()) {
             char c = json.charAt(pos);
@@ -119,6 +125,7 @@ public final class JsonParser {
                     case 'r':  sb.append('\r'); break;
                     case 't':  sb.append('\t'); break;
                     case 'u':
+                        if (pos + 5 > json.length()) throw invalid("4 hex digits");
                         String hex = json.substring(pos + 1, pos + 5);
                         sb.append((char) Integer.parseInt(hex, 16));
                         pos += 4;
@@ -133,7 +140,7 @@ public final class JsonParser {
             }
             pos++;
         }
-        return sb.toString();
+        throw invalid("a closing quote");
     }
 
     private static Number parseNumber() {
@@ -154,18 +161,19 @@ public final class JsonParser {
         return val;
     }
 
-    private static Boolean parseBool() {
-        if (json.startsWith("true", pos)) {
-            pos += 4;
-            return true;
-        }
-        pos += 5;
-        return false;
+    private static Object parseWord(String word, Object value) {
+        if (!json.startsWith(word, pos)) throw invalid(word);
+        pos += word.length();
+        return value;
     }
 
-    private static Object parseNull() {
-        pos += 4;
-        return null;
+    private static void expect(char c) {
+        if (pos >= json.length() || json.charAt(pos) != c) throw invalid("'" + c + "'");
+        pos++;
+    }
+
+    private static IllegalArgumentException invalid(String expected) {
+        return new IllegalArgumentException("invalid JSON at character " + pos + ", expected " + expected);
     }
 
     private static void skipWhitespace() {
